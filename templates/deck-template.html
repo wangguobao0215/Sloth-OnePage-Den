@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><!-- 请修改标题 --></title>
+<style>
+:root {
+  --bg: #0f1a2e;
+  --bg-light: #162238;
+  --primary: #1a2a4a;
+  --accent: #2d4a7c;
+  --highlight: #7ec8e3;
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  --card-bg: rgba(255,255,255,0.06);
+  --card-border: rgba(126,200,227,0.15);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%;
+  font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg); color: var(--text); overflow: hidden;
+}
+.slideshow { width: 100vw; height: 100vh; position: relative; }
+.slide {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 100px 80px 100px;
+  opacity: 0; pointer-events: none;
+  transform: translateX(60px);
+  transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(74,136,176,0.07) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(90,158,143,0.04) 0%, transparent 50%),
+    linear-gradient(160deg, #192536 0%, #1e2e3f 35%, #1a2839 70%, #161f2d 100%);
+  cursor: pointer;
+}
+.slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); z-index: 10; }
+.slide.prev { transform: translateX(-60px); opacity: 0; }
+.slide::before {
+  content: ''; position: absolute; top: -40%; right: -25%;
+  width: 900px; height: 900px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(74,136,176,0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+.slide::after {
+  content: ''; position: absolute; bottom: -25%; left: -15%;
+  width: 700px; height: 700px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(90,158,143,0.03) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Top bar */
+.top-bar {
+  position: absolute; top: 0; left: 0; right: 0; height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 60px; z-index: 20;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  background: linear-gradient(to bottom, rgba(21,30,43,0.6), transparent);
+}
+.brand-top {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: rgba(255,255,255,0.65); letter-spacing: 2px;
+  background: rgba(15, 26, 46, 0.7); backdrop-filter: blur(8px);
+  padding: 6px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.08);
+}
+.page-indicator { font-size: 13px; color: rgba(255,255,255,0.35); letter-spacing: 1px; }
+.page-indicator span { color: #4a80a8; font-weight: 600; }
+
+/* Progress bar */
+.progress-bar {
+  position: absolute; bottom: 0; left: 0; height: 3px;
+  background: linear-gradient(90deg, #4a80a8, #5b9ab8);
+  transition: width 0.5s ease; z-index: 20;
+}
+.progress-bg {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+  background: rgba(255,255,255,0.05); z-index: 19;
+}
+
+/* Pause hint */
+.pause-hint {
+  position: fixed; bottom: 80px; right: 24px; top: auto; z-index: 20;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: rgba(255,255,255,0.3);
+  background: rgba(255,255,255,0.05); padding: 6px 14px;
+  border-radius: 20px; border: 1px solid rgba(255,255,255,0.08);
+  transition: all 0.3s;
+}
+.pause-hint.paused { color: #C57B3A; background: rgba(197,123,58,0.1); border-color: rgba(197,123,58,0.2); }
+.pause-icon { width: 10px; height: 10px; position: relative; }
+.pause-icon::before, .pause-icon::after {
+  content: ''; position: absolute; top: 0; width: 3px; height: 10px;
+  background: currentColor; border-radius: 1px;
+}
+.pause-icon::before { left: 0; }
+.pause-icon::after { right: 0; }
+.play-icon { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent currentColor; }
+
+/* ===== COVER ===== */
+.cover-content { text-align: center; z-index: 5; }
+.cover-avatar {
+  width: 110px; height: 110px; border-radius: 50%;
+  border: 3px solid rgba(74,136,176,0.3); margin-bottom: 28px;
+  box-shadow: 0 8px 32px rgba(74,136,176,0.15);
+}
+.cover-brand { font-size: 14px; color: #4a80a8; letter-spacing: 6px; margin-bottom: 16px; }
+.cover-title { font-size: 52px; font-weight: 800; color: #fff; letter-spacing: 4px; margin-bottom: 16px; line-height: 1.3; }
+.cover-subtitle { font-size: 18px; color: rgba(255,255,255,0.5); letter-spacing: 2px; margin-bottom: 40px; }
+.cover-stats {
+  display: inline-flex; gap: 50px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px; padding: 28px 56px; margin-bottom: 30px;
+}
+.stat-item { text-align: center; }
+.stat-num { font-size: 40px; font-weight: 700; color: #4a80a8; line-height: 1; }
+.stat-label { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 8px; letter-spacing: 1px; }
+.cover-slogan { margin-top: 20px; font-size: 24px; font-weight: 700; color: #4a80a8; letter-spacing: 8px; }
+
+/* ===== PROFILE ===== */
+.profile-content { z-index: 5; width: 100%; max-width: 1100px; }
+.profile-title { font-size: 36px; font-weight: 700; color: #fff; margin-bottom: 40px; letter-spacing: 2px; text-align: center; }
+.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.profile-card {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px; padding: 24px 28px; backdrop-filter: blur(12px);
+}
+.profile-card h3 { font-size: 13px; color: rgba(255,255,255,0.4); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+.profile-card p, .profile-card li { font-size: 14.5px; color: rgba(255,255,255,0.7); line-height: 1.8; }
+.profile-card ul { padding-left: 0; list-style: none; }
+.profile-card li { position: relative; padding-left: 16px; margin-bottom: 6px; }
+.profile-card li::before { content: ''; position: absolute; left: 0; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: #4a80a8; }
+
+/* ===== TIMELINE ===== */
+.timeline-content { z-index: 5; width: 100%; max-width: 1000px; }
+.timeline-title { font-size: 36px; font-weight: 700; color: #fff; margin-bottom: 40px; letter-spacing: 2px; text-align: center; }
+.timeline-list { display: flex; flex-direction: column; gap: 16px; }
+.timeline-item {
+  display: flex; align-items: baseline; gap: 20px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 12px; padding: 16px 24px;
+}
+.timeline-company { font-size: 16px; font-weight: 600; color: #fff; min-width: 320px; }
+.timeline-role { font-size: 14px; color: rgba(255,255,255,0.6); }
+
+/* ===== PROJECTS ===== */
+.projects-content { z-index: 5; width: 100%; max-width: 1100px; }
+.projects-title { font-size: 36px; font-weight: 700; color: #fff; margin-bottom: 30px; letter-spacing: 2px; text-align: center; }
+.projects-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.project-card {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px; padding: 20px 24px;
+}
+.project-card h3 { font-size: 15px; font-weight: 600; color: #4a80a8; margin-bottom: 10px; }
+.project-card p { font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.7; }
+
+/* ===== SERVICE ===== */
+.service-content { z-index: 5; width: 100%; max-width: 900px; }
+.service-title { font-size: 40px; font-weight: 700; color: #fff; margin-bottom: 10px; letter-spacing: 2px; text-align: center; }
+.service-sub { font-size: 16px; color: rgba(255,255,255,0.45); margin-bottom: 40px; text-align: center; }
+.service-card-main {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 18px; padding: 36px 44px; backdrop-filter: blur(12px);
+}
+.service-card-main .service-icon { font-size: 36px; margin-bottom: 16px; }
+.service-card-main h3 { font-size: 22px; font-weight: 600; color: #fff; margin-bottom: 14px; }
+.service-card-main p { font-size: 15px; color: rgba(255,255,255,0.65); line-height: 1.8; margin-bottom: 16px; }
+.service-card-main ul { padding-left: 0; list-style: none; }
+.service-card-main li { font-size: 14px; color: rgba(255,255,255,0.55); line-height: 1.9; position: relative; padding-left: 18px; }
+.service-card-main li::before { content: '›'; position: absolute; left: 0; color: #4a80a8; font-size: 16px; }
+
+/* ===== END ===== */
+.end-content { text-align: center; z-index: 5; }
+.end-slogan { font-size: 48px; font-weight: 800; color: #4a80a8; letter-spacing: 12px; margin-bottom: 20px; }
+.end-brand { font-size: 16px; color: rgba(255,255,255,0.4); letter-spacing: 4px; margin-bottom: 30px; }
+.end-qr { margin-bottom: 30px; }
+.end-qr img { width: 140px; height: 140px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08); padding: 6px; }
+.end-qr span { font-size: 13px; color: rgba(255,255,255,0.5); text-align: center; display: block; }
+.end-contact { font-size: 14px; color: rgba(255,255,255,0.5); line-height: 2; margin-top: 20px; }
+
+/* ===== SKILL ===== */
+.skill-slide-inner { width: 100%; max-width: 1280px; display: grid; grid-template-columns: 300px 1fr; gap: 56px; align-items: start; z-index: 5; }
+.skill-left { display: flex; flex-direction: column; gap: 18px; padding-top: 0; position: relative; padding-left: 20px; height: 100%; justify-content: flex-start; }
+.skill-left::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 0; width: 3px; border-radius: 2px; background: linear-gradient(to bottom, #4a80a8, rgba(90,158,143,0.4), transparent); }
+.stage-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; color: #4a80a8; background: rgba(74,136,176,0.1);
+  border: 1px solid rgba(74,136,176,0.2); border-radius: 20px;
+  padding: 6px 16px; width: fit-content; letter-spacing: 1px;
+}
+.skill-left > div:nth-of-type(2) { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.skill-title-main { font-size: 44px; font-weight: 700; color: #fff; line-height: 1.2; }
+.skill-title-code { font-size: 15px; color: rgba(255,255,255,0.35); font-weight: 400; font-family: "SF Mono", Monaco, monospace; }
+.tags-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.tag-new { font-size: 11px; color: #fff; background: linear-gradient(135deg, #5A9E8F, #4a8a7e); border-radius: 4px; padding: 3px 10px; font-weight: 600; }
+.tag-updated { font-size: 11px; color: #fff; background: linear-gradient(135deg, #C57B3A, #A8652E); border-radius: 4px; padding: 3px 10px; font-weight: 600; }
+.tag-version { font-size: 11px; color: #5A9E8F; border: 1px solid rgba(90,158,143,0.3); border-radius: 4px; padding: 3px 10px; font-weight: 500; }
+.tag-upgraded { color: #fff; background: linear-gradient(135deg, #C57B3A, #A8652E); border: none; }
+.audience-block { margin-top: 6px; }
+.audience-label { font-size: 10px; color: rgba(255,255,255,0.35); letter-spacing: 1.5px; margin-bottom: 6px; text-transform: uppercase; }
+.audience-text { font-size: 14px; color: rgba(255,255,255,0.65); line-height: 1.6; }
+.skill-qr { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 24px; padding-bottom: 8px; }
+.skill-qr img { width: 80px; height: 80px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); padding: 4px; }
+.skill-qr span { font-size: 11px; color: rgba(255,255,255,0.45); letter-spacing: 0.5px; }
+
+.skill-right { display: flex; flex-direction: column; gap: 18px; }
+.block { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 18px 22px; backdrop-filter: blur(12px); box-shadow: 0 4px 24px rgba(0,0,0,0.15); }
+.block-label { font-size: 10px; font-weight: 600; color: rgba(255,255,255,0.4); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+.block-pain .block-content { font-size: 14px; color: rgba(255,255,255,0.5); line-height: 1.7; }
+.block-features .block-content { font-size: 13.5px; color: rgba(255,255,255,0.75); line-height: 1.8; }
+.block-features .block-content li { position: relative; padding-left: 16px; margin-bottom: 5px; list-style: none; }
+.block-features .block-content li::before { content: ''; position: absolute; left: 0; top: 10px; width: 5px; height: 5px; border-radius: 50%; background: #4a80a8; }
+.block-changelog .block-content { font-size: 12.5px; color: rgba(255,255,255,0.5); line-height: 1.7; }
+.block-changelog .block-content li { position: relative; padding-left: 14px; margin-bottom: 4px; list-style: none; }
+.block-changelog .block-content li::before { content: '›'; position: absolute; left: 0; color: #4a80a8; }
+.skill-links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+.skill-links a { font-size: 12.5px; color: #4a80a8; text-decoration: none; padding: 5px 14px; border: 1px solid rgba(74,136,176,0.3); border-radius: 20px; transition: all 0.2s; }
+.skill-links a:hover { background: rgba(74,136,176,0.2); border-color: rgba(74,136,176,0.5); transform: translateY(-1px); }
+.skill-links .private-tag { font-size: 12px; color: #8E8B6A; border: 1px solid rgba(142,139,106,0.3); border-radius: 20px; padding: 5px 14px; }
+
+/* ===== SECTION DIVIDER ===== */
+.section-slide-inner { text-align: center; z-index: 5; }
+.section-icon-big { font-size: 44px; margin-bottom: 16px; }
+.section-title-big { font-size: 38px; font-weight: 800; color: #fff; margin-bottom: 10px; letter-spacing: 2px; }
+.section-sub-big { font-size: 15px; color: rgba(255,255,255,0.45); letter-spacing: 1px; }
+.section-skills-preview { margin-top: 36px; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+.preview-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px 24px; text-align: left; min-width: 220px; }
+.preview-card-name { font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+.preview-card-code { font-size: 12px; color: rgba(255,255,255,0.35); font-family: monospace; }
+
+/* ===== RING ===== */
+.ring-slide-inner { text-align: center; z-index: 5; width: 100%; max-width: 900px; }
+.ring-icon-big { font-size: 40px; margin-bottom: 12px; }
+.ring-title-big { font-size: 36px; font-weight: 800; color: #fff; margin-bottom: 10px; letter-spacing: 2px; }
+.ring-sub-big { font-size: 15px; color: rgba(255,255,255,0.45); letter-spacing: 1px; margin-bottom: 20px; }
+.ring-svg-wrap { display: flex; justify-content: center; }
+.ring-svg-wrap svg { max-width: 100%; height: auto; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1200px) {
+  .skill-slide-inner { grid-template-columns: 280px 1fr; gap: 36px; }
+  .skill-title-main { font-size: 30px; }
+  .profile-grid { grid-template-columns: 1fr; }
+  .projects-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .skill-slide-inner { grid-template-columns: 1fr; gap: 24px; overflow-y: auto; }
+  .slide { padding: 100px 30px 80px; }
+  .cover-title { font-size: 36px; }
+  .timeline-item { flex-direction: column; gap: 4px; }
+  .service-card-main { padding: 24px; }
+}
+</style>
+</head>
+<body>
+
+<div class="slideshow" id="slideshow">
+
+<!-- ==================== Slide 0: Cover ==================== -->
+<div class="slide active" data-index="0">
+  <div class="top-bar">
+    <div class="brand-top">品牌名称</div>
+    <div class="page-indicator"><span class="current">1</span> / N</div>
+  </div>
+  <div class="cover-content">
+    <img src="avatar.jpg" alt="" class="cover-avatar" onerror="this.style.display='none'">
+    <div class="cover-brand">BRAND SLOGAN</div>
+    <div class="cover-title">姓名 / 标题</div>
+    <div class="cover-subtitle">副标题描述</div>
+    <div class="cover-stats">
+      <div class="stat-item"><div class="stat-num">数字</div><div class="stat-label">标签</div></div>
+      <div class="stat-item"><div class="stat-num">数字</div><div class="stat-label">标签</div></div>
+    </div>
+    <div class="cover-slogan">Slogan 文字</div>
+  </div>
+</div>
+
+<!-- ==================== Slide 1: Profile ==================== -->
+<div class="slide" data-index="1">
+  <div class="top-bar">
+    <div class="brand-top">品牌名称</div>
+    <div class="page-indicator"><span class="current">2</span> / N</div>
+  </div>
+  <div class="profile-content">
+    <div class="profile-title">个人简介</div>
+    <div class="profile-grid">
+      <div class="profile-card">
+        <h3>标题一</h3>
+        <ul><li>内容项 1</li><li>内容项 2</li></ul>
+      </div>
+      <div class="profile-card">
+        <h3>标题二</h3>
+        <ul><li>内容项 1</li><li>内容项 2</li></ul>
+      </div>
+      <div class="profile-card">
+        <h3>标题三</h3>
+        <ul><li>内容项 1</li><li>内容项 2</li></ul>
+      </div>
+      <div class="profile-card">
+        <h3>标题四</h3>
+        <ul><li>内容项 1</li><li>内容项 2</li></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Slide 2: Section Divider ==================== -->
+<div class="slide" data-index="2">
+  <div class="top-bar">
+    <div class="brand-top">品牌名称</div>
+    <div class="page-indicator"><span class="current">3</span> / N</div>
+  </div>
+  <div class="section-slide-inner">
+    <div class="section-icon-big">◆</div>
+    <div class="section-title-big">章节标题</div>
+    <div class="section-sub-big">章节副标题</div>
+    <div class="section-skills-preview">
+      <div class="preview-card"><div class="preview-card-name">技能一名称</div><div class="preview-card-code">Code1</div></div>
+      <div class="preview-card"><div class="preview-card-name">技能二名称</div><div class="preview-card-code">Code2</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Slide 3: Skill Detail ==================== -->
+<div class="slide" data-index="3">
+  <div class="top-bar">
+    <div class="brand-top">品牌名称</div>
+    <div class="page-indicator"><span class="current">4</span> / N</div>
+  </div>
+  <div class="skill-slide-inner">
+    <div class="skill-left">
+      <div class="stage-tag">📋 阶段标签</div>
+      <div><div class="skill-title-main">技能名称</div><div class="skill-title-code">SkillCode</div></div>
+      <div class="tags-row">
+        <span class="tag-new">NEW</span>
+        <span class="tag-version">v1.0.0</span>
+      </div>
+      <div class="audience-block">
+        <div class="audience-label">目标用户</div>
+        <div class="audience-text">目标用户描述</div>
+      </div>
+      <div class="skill-qr">
+        <img src="assets/qrcode.jpg" alt="" onerror="this.style.display='none'">
+        <span>扫码关注</span>
+      </div>
+    </div>
+    <div class="skill-right">
+      <div class="block block-pain"><div class="block-label">痛点</div><div class="block-content">痛点描述内容...</div></div>
+      <div class="block block-features"><div class="block-label">核心能力</div><ul class="block-content"><li>能力 1</li><li>能力 2</li></ul></div>
+      <div class="block block-changelog"><div class="block-label">版本亮点</div><ul class="block-content"><li>亮点 1</li><li>亮点 2</li></ul></div>
+      <div class="skill-links">
+        <a href="#" target="_blank">观看演示</a>
+        <a href="#" target="_blank">海报</a>
+        <span class="private-tag">私有仓库</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Slide 4: Service ==================== -->
+<div class="slide" data-index="4">
+  <div class="top-bar">
+    <div class="brand-top">品牌名称</div>
+    <div class="page-indicator"><span class="current">5</span> / N</div>
+  </div>
+  <div class="service-content">
+    <div class="service-title">服务标题</div>
+    <div class="service-sub">服务副标题描述</div>
+    <div class="service-card-main">
+      <div class="service-icon">🎯</div>
+      <h3>服务项名称</h3>
+      <p>服务描述内容...</p>
+      <ul>
+        <li>要点 1</li>
+        <li>要点 2</li>
+        <li>要点 3</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Slide 5: End ==================== -->
+<div class="slide" data-index="5">
+  <div class="top-bar">
+    <div class="brand-top">品牌名称</div>
+    <div class="page-indicator"><span class="current">6</span> / N</div>
+  </div>
+  <div class="end-content">
+    <div class="end-slogan">Slogan</div>
+    <div class="end-brand">品牌名</div>
+    <div class="end-qr">
+      <img src="assets/qrcode.jpg" alt="二维码" onerror="this.style.display='none'">
+      <span style="font-size:13px;color:rgba(255,255,255,0.5);text-align:center;display:block;">扫码关注</span>
+    </div>
+    <div class="end-contact">联系方式 / 社交账号</div>
+  </div>
+</div>
+
+</div><!-- /slideshow -->
+
+<div class="progress-bg"></div>
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="pause-hint" id="pauseHint">
+  <div class="pause-icon" id="pauseIcon"></div>
+  <span id="pauseText">自动播放中，点击空白处暂停 · ← → 键盘翻页</span>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const totalSlides = slides.length;
+let currentIndex = 0;
+let isPlaying = true;
+let timer = null;
+const interval = 8000;
+
+function showSlide(index) {
+  slides.forEach((slide, i) => {
+    slide.classList.remove('active', 'prev');
+    if (i === index) slide.classList.add('active');
+    else if (i < index) slide.classList.add('prev');
+  });
+  const progress = ((index + 1) / totalSlides) * 100;
+  document.getElementById('progressBar').style.width = progress + '%';
+}
+
+function nextSlide() {
+  currentIndex = (currentIndex + 1) % totalSlides;
+  showSlide(currentIndex);
+}
+
+function prevSlide() {
+  currentIndex = (currentIndex - 1 + totalSlides) % totalSlides;
+  showSlide(currentIndex);
+}
+
+function startAutoPlay() {
+  if (timer) clearInterval(timer);
+  timer = setInterval(nextSlide, interval);
+  isPlaying = true;
+  updatePauseHint();
+}
+
+function stopAutoPlay() {
+  if (timer) { clearInterval(timer); timer = null; }
+  isPlaying = false;
+  updatePauseHint();
+}
+
+function togglePause() {
+  if (isPlaying) stopAutoPlay(); else startAutoPlay();
+}
+
+function updatePauseHint() {
+  const hint = document.getElementById('pauseHint');
+  const icon = document.getElementById('pauseIcon');
+  const text = document.getElementById('pauseText');
+  if (isPlaying) {
+    hint.classList.remove('paused');
+    icon.className = 'pause-icon';
+    text.textContent = '自动播放中，点击空白处暂停 · ← → 键盘翻页';
+  } else {
+    hint.classList.add('paused');
+    icon.className = 'play-icon';
+    text.textContent = '已暂停，点击空白处继续 · ← → 键盘翻页';
+  }
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('a') || e.target.closest('.skill-links') || e.target.closest('.pause-hint') || e.target.closest('button')) return;
+  const cx = e.clientX;
+  const width = window.innerWidth;
+  if (cx < width * 0.35) { stopAutoPlay(); prevSlide(); }
+  else if (cx > width * 0.65) { stopAutoPlay(); nextSlide(); }
+  else { togglePause(); }
+});
+
+document.addEventListener('wheel', (e) => {
+  if (Math.abs(e.deltaY) < 30) return;
+  e.preventDefault();
+  stopAutoPlay();
+  if (e.deltaY > 0) nextSlide(); else prevSlide();
+}, { passive: false });
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') {
+    e.preventDefault();
+    nextSlide();
+    if (isPlaying) startAutoPlay();
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    prevSlide();
+    if (isPlaying) startAutoPlay();
+  } else if (e.key === 'p' || e.key === 'P') {
+    togglePause();
+  }
+});
+
+showSlide(0);
+startAutoPlay();
+</script>
+
+</body>
+</html>
